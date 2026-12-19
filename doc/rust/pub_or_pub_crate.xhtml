@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="ja">
+	<head>
+		<title>Rust メモ: 公開指定の慣習</title>
+		<link rel="stylesheet" href="style/base.css"/>
+		<script src="../../lib/doc.js"></script>
+		<script src="lib/base.js"></script>
+	</head>
+	<body>
+		<header>
+			<h1><doc-title/></h1>
+		</header>
+		<p>
+非公開モジュール内の公開指定は <code>pub</code> と <code>pub(crate)</code> のどちらにすべきか？
+		</p>
+		<section>
+			<h1>概要</h1>
+			<p>
+非公開モジュール内でのアイテムの公開指定は、<code>pub</code> と <code>pub(crate)</code> のどちらでも問題ない用例が多い (例外は『<a href="voldemort.xhtml">Voldemort パターン</a>』の使用時)。
+			</p> <p>
+そして、それぞれ利点がある。前者はトークン一つだけで記述できる。後者はアイテム自体の公開指定だけでその特性が分かるため、モジュールの入れ子を追わなくてもよい。これは特に人間がコードを読む場合に有利だろう。
+			</p> <p>
+ちなみに、多くの開発者は慣習的な理由で <code>pub</code> を選んでいる。
+			</p>
+			<section>
+				<h2>サンプル</h2>
+				<p>
+以下では、<code>SECRET_NO1</code> と <code>SECRET_NO2</code> は同じように扱える。
+				</p>
+<pre><code class="language-rust">
+pub fn get_secret_no(flag: bool) -&gt; i32 {
+    if flag {
+        private::SECRET_NO1
+    } else {
+        private::SECRET_NO2
+    }
+}
+
+mod private {
+    pub const SECRET_NO1: i32 = 42;
+    pub(crate) const SECRET_NO2: i32 = 43;
+}
+</code></pre>
+			</section>
+		</section> <section>
+			<h1>リント</h1>
+			<p>
+どちらのスタイル用にもリントがあり、既定ではどちらも許可されている。
+			</p>
+			<dl class="normal lowProfile">
+				<dt>
+<a href="https://clippy.rust-lang.org/stable/index.html#redundant_pub_crate">clippy::redundant_pub_crate</a>
+				</dt>
+				<dd> <code>pub</code> でないと警告。</dd>
+				<dt>
+<a href="https://doc.rust-lang.org/rustc/lints/listing/allowed-by-default.html#unreachable-pub">rustc::unreachable_pub</a>
+				</dt>
+				<dd> <code>pub(crate)</code> でないと警告。</dd>
+			</dl>
+			<p>
+※ 2026 年現在、<code>clippy::redundant_pub_crate</code> は nursery (実験段階) である。
+			</p> <p>
+なお、先述の通り Voldemort パターンでは二つの公開指定を区別する。そのため、リントの指摘対象となる箇所は個別に除外する必要がある。 
+			</p>
+			<aside class="normal moan">
+				<p>
+リントの担当者。
+				</p> <p>
+何故かそれぞれのリントの担当者が Clippy か Rustc かで違う。
+				</p> <p>
+GitHub でも似た問題の指摘 (<a href="https://github.com/rust-lang/rust-clippy/issues/5369">#5369</a>) があった。
+				</p>
+			</aside>
+		</section>
+	</body>
+</html>
