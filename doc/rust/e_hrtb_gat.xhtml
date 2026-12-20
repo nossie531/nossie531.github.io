@@ -12,7 +12,7 @@
 			<h1><doc-title/></h1>
 		</header>
 <pre><samp class="console-rustc">
-<mark class="error">error</mark><mark class="title">: `T` does not live long enough</mark>
+<mark class="edit">note</mark>: due to a current limitation of the type system, this implies a `'static` lifetime
 </samp></pre>
 		<p>
 『<a href="e_hrtb_limitation.xhtml">error - HRTB の機能制限</a>』の <a href="associated_type.xhtml#gat">GAT</a> についての派生パターン。
@@ -70,11 +70,17 @@ impl Array for Vec&lt;i32&gt; {
 }
 </code></pre>
 <pre><samp class="console-rustc">
-<mark class="error">error</mark><mark class="title">: `T` does not live long enough</mark>
-<mark class="info"> --&gt;</mark> src\main.rs:9:5
-<mark class="info">  |</mark>
-<mark class="info">9 |</mark>     array.all(|&amp;x| x &gt; 0)
-<mark class="info">  |</mark>     <mark class="error">^^^^^^^^^^^^^^^^^^^^^</mark>
+<mark class="error">error: `T` does not live long enough</mark>
+<mark class="info">  --&gt;</mark> src\main.rs:9:5
+<mark class="info">   |</mark>
+<mark class="info"> 9 |</mark>     array.all(|&amp;x| x &gt; 0)
+<mark class="info">   |</mark>     <mark class="edit">^^^^^^^^^^^^^^^^^^^^^</mark>
+<mark class="info">   |</mark>
+<mark class="edit">note</mark>: due to a current limitation of the type system, this implies a `'static` lifetime
+<mark class="info">  --&gt;</mark> src\main.rs:19:12
+<mark class="info">   |</mark>
+<mark class="info">19 |</mark>         F: Fn(Self::Element&lt;'_&gt;) -&gt; bool,
+<mark class="info">   |</mark>            <mark class="edit">^^^^^^^^^^^^^^^^^^^^^^^^^^^^^</mark>
 </samp></pre>
 		</section>
 	</body>

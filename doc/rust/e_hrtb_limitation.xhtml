@@ -12,10 +12,10 @@
 			<h1><doc-title/></h1>
 		</header>
 <pre><samp class="console-rustc">
-<mark class="error">error</mark><mark class="title">: `T` does not live long enough</mark>
+<mark class="edit">note</mark>: due to a current limitation of the type system, this implies a `'static` lifetime
 </samp></pre>
 		<p>
-このエラーは『<a href="e0597_hrtb_limitation.xhtml">E0597 - HRTB の機能制限</a>』と似ている。エラーメッセージにエラー番号や詳細が含まれないなど、細かな違いこそあるが、周辺事情は共通していると予想される。そのため、概要についてはそちらを参照されたい。
+このエラーは『<a href="e0597_hrtb_limitation.xhtml">E0597 - HRTB の機能制限</a>』と似ている。エラーメッセージにエラー番号が含まれないなど、細かな違いこそあるが、周辺事情は共通していると予想される。そのため、概要についてはそちらを参照されたい。
 		</p>
 		<section>
 			<h1>発生条件</h1>
@@ -44,11 +44,17 @@ trait Referable&lt;'a&gt; {}
 impl&lt;'a, T: 'a&gt; Referable&lt;'a&gt; for T {}
 </code></pre>
 <pre><samp class="console-rustc">
-<mark class="error">error</mark><mark class="title">: `T` does not live long enough</mark>
-<mark class="info"> --&gt;</mark> src/main.rs:6:5
+<mark class="error">error: `T` does not live long enough</mark>
+<mark class="info"> --&gt;</mark> src\main.rs:6:5
 <mark class="info">  |</mark>
 <mark class="info">6 |</mark>     with_hrtb(x);
 <mark class="info">  |</mark>     <mark class="error">^^^^^^^^^^^^</mark>
+<mark class="info">  |</mark>
+<mark class="edit">note</mark>: due to a current limitation of the type system, this implies a `'static` lifetime
+<mark class="info"> --&gt;</mark> src\main.rs:9:17
+<mark class="info">  |</mark>
+<mark class="info">9 |</mark> fn with_hrtb&lt;T: for&lt;'a&gt; Referable&lt;'a&gt;&gt;(_: T) {
+<mark class="info">  |</mark>                 <mark class="edit">^^^^^^^^^^^^^^^^^^^^^</mark>
 </samp></pre>
 		</section> <section>
 			<h1>派生パターン</h1>
