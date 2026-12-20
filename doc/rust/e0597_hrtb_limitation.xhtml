@@ -12,14 +12,14 @@
 			<h1><doc-title/></h1>
 		</header>
 <pre><samp class="console-rustc" tabindex="0">
-<mark class="edit">note</mark>: due to current limitations in the borrow checker, this implies a `'static` lifetime
+<mark class="error">error[E0597]</mark><mark class="title">: `x` does not live long enough</mark>
 </samp></pre>
 		<p>
 『<a href="e0597.xhtml">E0597 - 参照中の参照先の破棄</a>』の <a href="hrtb.xhtml">HRTB</a> についての派生パターン。
 		</p> <p>
 このエラーは <time>2024 年現在</time>、HRTB に残る<a href="hrtb.xhtml#limitation">制限</a>の一つ。
 		</p> <p>
-エラーメッセージに上記の注釈が含まれるのが特徴になっている。
+そのため、エラーメッセージに "due to current limitations" の文言が含まれる。
 		</p>
 		<section>
 			<h1>発生条件</h1>
@@ -79,7 +79,7 @@ impl&lt;'a, T: 'a&gt; Referable&lt;'a&gt; for T {}
 			<h1>派生パターン</h1>
 			<ul>
 				<li>
-<a href="e0597_hrtb_gat.xhtml">E0597 - HRTB の機能制限 × GAT</a>
+<a href="e0597_hrtb_limitation_gat.xhtml">E0597 - HRTB の機能制限 × GAT</a>
 				</li>
 			</ul>
 		</section>
