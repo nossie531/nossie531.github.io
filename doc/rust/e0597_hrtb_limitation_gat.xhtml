@@ -56,9 +56,9 @@ where
     T: IntCollectionRef,
     for&lt;'a&gt; T::Iterator&lt;'a&gt;: ExactSizeIterator,
 {
-    let stream = arg.iter();
-    let len = stream.len();
-    let sum = stream.sum::&lt;i32&gt;();
+    let iter = arg.iter();
+    let len = iter.len();
+    let sum = iter.sum::&lt;i32&gt;();
     sum as f32 / len as f32
 }
 </code></pre>

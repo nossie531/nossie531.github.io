@@ -217,26 +217,32 @@ impl&lt;T&gt; Collection&lt;T&gt; for Vec&lt;T&gt; {
 				<section>
 					<h2>サンプル</h2>
 					<p>
-以下では、トレイト <code>IntCollection</code> が生成するイテレータのために、ジェネリックな関連型 <code>IntStream&lt;'a&gt;</code> が定義されている。ここで、<code>'a</code> はイテレータのアイテムが所属するライフタイムで、<code>IntCollection</code> は <code>'a</code> から参照できなければならない (<code>Self: 'a</code> の境界のため)。
+以下では、トレイト <code>IntCollection</code> が生成するイテレータのために、ジェネリックな関連型 <code>Iterator&lt;'a&gt;</code> が定義されている。ここで、<code>'a</code> はイテレータのアイテムが所属するライフタイムで、<code>IntCollection</code> は <code>'a</code> から参照できなければならない (<code>Self: 'a</code> の境界のため)。
 					</p>
 <pre><code class="language-rust">
 use std::slice::Iter;
 
 fn main() {
     let vec = vec![1, 2, 3];
-    let stream = vec.int_stream();
-    assert_eq!(stream.sum::&lt;i32&gt;(), 6);
+    assert_eq!(sum(vec), 6);
+}
+
+fn sum&lt;T&gt;(collection: T) -&gt; i32
+where 
+    T: IntCollection
+{
+    collection.iter().sum::&lt;i32&gt;()
 }
 
 trait IntCollection {
-    type IntStream&lt;'a&gt;: Iterator&lt;Item = &amp;'a i32&gt; where Self: 'a;
-    fn int_stream(&amp;self) -&gt; Self::IntStream&lt;'_&gt;;
+    type Iterator&lt;'a&gt;: Iterator&lt;Item = &amp;'a i32&gt; where Self: 'a;
+    fn iter(&amp;self) -&gt; Self::Iterator&lt;'_&gt;;
 }
 
 impl IntCollection for Vec&lt;i32&gt; {
-    type IntStream&lt;'a&gt; = Iter&lt;'a, i32&gt; where Self: 'a;
-    fn int_stream(&amp;self) -&gt; Self::IntStream&lt;'_&gt; {
-        self.iter()
+    type Iterator&lt;'a&gt; = Iter&lt;'a, i32&gt; where Self: 'a;
+    fn iter(&amp;self) -&gt; Self::Iterator&lt;'_&gt; {
+        &lt;[_]&gt;::iter(self)
     }
 }
 </code></pre>
