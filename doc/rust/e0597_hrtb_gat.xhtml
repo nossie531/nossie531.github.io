@@ -27,59 +27,64 @@ GAT のライフタイム引数は <code>Self</code> を境界づける場合が
 		</section> <section>
 			<h1>サンプル</h1>
 			<p>
-以下では、関数 <code>average</code> の <code>T::IntStream&lt;'a&gt;</code> の箇所で、GAT に HRTB が使われている。そして、<code>IntStream&lt;'a&gt;</code> は <code>Self: 'a</code> の境界を持つ。そのため、<code>T</code> は <code>'static</code> から参照できなければならない。しかし、変数 <code>vp</code> は <code>&amp;vec</code> を含んでおり、この境界を満足できない。
+以下では、関数 <code>average</code> の <code>T::Iterator&lt;'a&gt;</code> の箇所で、GAT に HRTB が使われている。そして、<code>Iterator&lt;'a&gt;</code> は <code>Self: 'a</code> の境界を持つ。そのため、<code>T</code> は <code>'static</code> から参照できなければならない。しかし、変数 <code>vr</code> は <code>&amp;vec</code> を含んでおり、この境界を満足できない。
 			</p>
 <pre><code class="language-rust">
 use std::slice::Iter;
 
 fn main() {
     let vec = vec![1, 2, 3];
-    let vp = IntVecPointer(<mark class="error">&amp;vec</mark>);
-    average::&lt;IntVecPointer&gt;(vp);
+    let vr = IntVecRef(<mark class="error">&amp;vec</mark>);
+    average::&lt;IntVecRef&gt;(vr);
 }
 
-trait IntCollection {
-    type IntStream&lt;'a&gt;: Iterator&lt;Item = &amp;'a i32&gt; where Self: 'a;
-    fn int_stream(&amp;self) -&gt; Self::IntStream&lt;'_&gt;;
+trait IntCollectionRef {
+    type Iterator&lt;'a&gt;: Iterator&lt;Item = &amp;'a i32&gt; where Self: 'a;
+    fn iter(&amp;self) -&gt; Self::Iterator&lt;'_&gt;;
 }
 
-struct IntVecPointer&lt;'v&gt;(&amp;'v Vec&lt;i32&gt;);
-impl&lt;'v&gt; IntCollection for IntVecPointer&lt;'v&gt; {
-    type IntStream&lt;'a&gt; = Iter&lt;'a, i32&gt; where Self: 'a;
-    fn int_stream(&amp;self) -&gt; Self::IntStream&lt;'_&gt; {
+struct IntVecRef&lt;'v&gt;(&amp;'v Vec&lt;i32&gt;);
+impl&lt;'v&gt; IntCollectionRef for IntVecRef&lt;'v&gt; {
+    type Iterator&lt;'a&gt; = Iter&lt;'a, i32&gt; where Self: 'a;
+    fn iter(&amp;self) -&gt; Self::Iterator&lt;'_&gt; {
         self.0.iter()
     }
 }
 
 fn average&lt;T&gt;(arg: T) -&gt; f32
 where
-    T: IntCollection,
-    for&lt;'a&gt; T::IntStream&lt;'a&gt;: ExactSizeIterator,
+    T: IntCollectionRef,
+    for&lt;'a&gt; T::Iterator&lt;'a&gt;: ExactSizeIterator,
 {
-    let stream = arg.int_stream();
+    let stream = arg.iter();
     let len = stream.len();
     let sum = stream.sum::&lt;i32&gt;();
     sum as f32 / len as f32
 }
 </code></pre>
 <pre><samp class="console-rustc">
-<mark class="error">error[E0597]</mark><mark class="title">: `vec` does not live long enough</mark>
-<mark class="info">  --&gt;</mark> src\main.rs:5:28
+<mark class="error">error[E0597]: `vec` does not live long enough</mark>
+<mark class="info">  --&gt;</mark> src\main.rs:5:24
 <mark class="info">   |</mark>
-<mark class="info">4  |</mark>     let vec = vec![1, 2, 3];
+<mark class="info"> 4 |</mark>     let vec = vec![1, 2, 3];
 <mark class="info">   |</mark>         <mark class="info">--- binding `vec` declared here</mark>
-<mark class="info">5  |</mark>     let vp = IntVecPointer(&amp;vec);
-<mark class="info">   |</mark>                            <mark class="error">^^^^ borrowed value does not live long enough</mark>
-<mark class="info">6  |</mark>     average::&lt;IntVecPointer&gt;(vp);
-<mark class="info">   |</mark>     <mark class="info">---------------------------- argument requires that `vec` is borrowed for `'static`</mark>
-<mark class="info">7  |</mark> }
+<mark class="info"> 5 |</mark>     let vr = IntVecRef(&amp;vec);
+<mark class="info">   |</mark>                        <mark class="error">^^^^ borrowed value does not live long enough</mark>
+<mark class="info"> 6 |</mark>     average::&lt;IntVecRef&gt;(vr);
+<mark class="info">   |</mark>     <mark class="info">------------------------ argument requires that `vec` is borrowed for `'static`</mark>
+<mark class="info"> 7 |</mark> }
 <mark class="info">   |</mark> <mark class="info">- `vec` dropped here while still borrowed</mark>
 <mark class="info">   |</mark>
-<mark class="edit">note</mark>: due to current limitations in the borrow checker, this implies a `'static` lifetime
-<mark class="info">  --&gt;</mark> src\main.rs:25:31
+<mark class="edit">note</mark>: due to a current limitation of the type system, this implies a `'static` lifetime
+<mark class="info">  --&gt;</mark> src\main.rs:25:5
 <mark class="info">   |</mark>
-<mark class="info">25 |</mark>     for&lt;'a&gt; T::IntStream&lt;'a&gt;: ExactSizeIterator,
-<mark class="info">   |</mark>                               <mark class="edit">^^^^^^^^^^^^^^^^^</mark>
+<mark class="info">25 |</mark>     for&lt;'a&gt; T::Iterator&lt;'a&gt;: ExactSizeIterator,
+<mark class="info">   |</mark>     <mark class="edit">^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^</mark>
+<mark class="edit">note</mark>: requirement that the value outlives `'static` introduced here
+<mark class="info">  --&gt;</mark> src\main.rs:25:36
+<mark class="info">   |</mark>
+<mark class="info">25 |</mark>     for&lt;'a&gt; T::Iterator&lt;'a&gt;: ExactSizeIterator,
+<mark class="info">   |</mark>                              <mark class="edit">^^^^^^^^^^^^^^^^^</mark>
 </samp></pre>
 		</section>
 	</body>
