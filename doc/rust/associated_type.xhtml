@@ -215,8 +215,20 @@ impl&lt;T&gt; Collection&lt;T&gt; for Vec&lt;T&gt; {
 関連型のジェネリクスパラメタにライフタイム指定子を使うパターン。
 				</p>
 				<section>
-					<h2>サンプル</h2>
+					<h2>サンプル 1</h2>
 					<p>
+GAT の典型例、Lending Iterator パターンによるサンプル。
+					</p>
+					<ul>
+						<li>
+<a href="lending_iterator.xhtml">Lending Iterator パターン</a> - <a href="lending_iterator.xhtml#by_gat">汎用実装 (GAT)</a>
+						</li>
+					</ul>
+				</section> <section>
+					<h2>サンプル 2</h2>
+					<p>
+コレクションからイテレータを取得するサンプル。
+					</p> <p>
 以下では、トレイト <code>IntCollection</code> が生成するイテレータのために、ジェネリックな関連型 <code>Iterator&lt;'a&gt;</code> が定義されている。ここで、<code>'a</code> はイテレータのアイテムが所属するライフタイムで、<code>IntCollection</code> は <code>'a</code> から参照できなければならない (<code>Self: 'a</code> の境界のため)。
 					</p>
 <pre><code class="language-rust">
@@ -256,7 +268,7 @@ impl IntCollection for Vec&lt;i32&gt; {
 					<li>
 <a href="e0499_nll_gat.xhtml">[E0499] NLL の偽陽性 × GAT</a>
 					</li> <li>
-<a href="e0597_hrtb_limitation_gat.xhtml">[E0597] HRTB の機能制限 × GAT</a>
+<a href="e0597_hrtb_limitation_gat.xhtml">[E0597] 参照中の参照先の破棄 / HRTB の機能制限 × GAT</a>
 					</li> <li>
 <a href="e_short_lifetime_hrtb_limitation_gat.xhtml">[error] ライフタイムの不足 / HRTB の機能制限 × GAT</a>
 					</li> <li>
