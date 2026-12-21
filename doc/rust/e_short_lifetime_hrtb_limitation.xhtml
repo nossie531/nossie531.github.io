@@ -38,12 +38,12 @@ fn with_t&lt;T&gt;(x: T) {
     <mark class="error">with_hrtb(x)</mark>;
 }
 
-fn with_hrtb&lt;T: for&lt;'a&gt; Referable&lt;'a&gt;&gt;(_: T) {
+fn with_hrtb&lt;T: for&lt;'a&gt; RefBy&lt;'a&gt;&gt;(_: T) {
     // nop.
 }
 
-trait Referable&lt;'a&gt; {}
-impl&lt;'a, T: 'a&gt; Referable&lt;'a&gt; for T {}
+trait RefBy&lt;'a&gt; {}
+impl&lt;'a, T: 'a&gt; RefBy&lt;'a&gt; for T {}
 </code></pre>
 <pre><samp class="console-rustc">
 <mark class="error">error</mark><mark class="title">: `T` does not live long enough</mark>
@@ -55,8 +55,8 @@ impl&lt;'a, T: 'a&gt; Referable&lt;'a&gt; for T {}
 <mark class="edit">note</mark>: due to a current limitation of the type system, this implies a `'static` lifetime
 <mark class="info"> --&gt;</mark> src\main.rs:9:17
 <mark class="info">  |</mark>
-<mark class="info">9 |</mark> fn with_hrtb&lt;T: for&lt;'a&gt; Referable&lt;'a&gt;&gt;(_: T) {
-<mark class="info">  |</mark>                 <mark class="edit">^^^^^^^^^^^^^^^^^^^^^</mark>
+<mark class="info">9 |</mark> fn with_hrtb&lt;T: for&lt;'a&gt; RefBy&lt;'a&gt;&gt;(_: T) {
+<mark class="info">  |</mark>                 <mark class="edit">^^^^^^^^^^^^^^^^^</mark>
 </samp></pre>
 		</section> <section>
 			<h1>派生パターン</h1>
