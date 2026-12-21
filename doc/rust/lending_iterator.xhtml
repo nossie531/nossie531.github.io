@@ -57,7 +57,7 @@ Lending Iterator 系のトレイトを利用する型について。
 汎用性と <a href="associated_type.xhtml#gat">GAT</a> の取扱が焦点になる。
 			</p>
 			<section>
-				<h1>限定用法</h1>
+				<h1>限定実装</h1>
 				<p>
 イテレートの対象を参照型に限定した実装について。
 				</p> <p>
@@ -107,7 +107,7 @@ impl&lt;'arr, T&gt; MutRefIterator for WindowsMut&lt;'arr, T&gt; {
 </code></pre>
 				</section>
 			</section> <section>
-				<h1>汎用用法 (GAT)</h1>
+				<h1>汎用実装 (GAT)</h1>
 				<p>
 イテレートの対象を参照型に限定しない実装について。
 				</p> <p>
@@ -157,11 +157,11 @@ impl&lt;'arr, T&gt; LendingIterator for WindowsMut&lt;'arr, T&gt; {
 </code></pre>
 				</section>
 			</section> <section>
-				<h1>汎用用法 (GAT Polyfill)</h1>
+				<h1>汎用実装 (GAT Polyfill)</h1>
 				<p>
-<time>2024 年現在</time>、GAT にはまだ<a href="associated_type.xhtml#gat_problem">問題点</a>が多い。
+<time>2024 年現在</time>、GAT にはまだ<a href="associated_type.xhtml#gat_limitations">制限</a>が多い。
 				</p> <p>
-これらは GAT の代わりに <a href="https://crates.io/crates/nougat"><code>nougat</code></a> のような Polyfill を使うと解決できる。ただしその場合、API は通常の GAT のそれと似て非なるものになる。これらは通常の使用ではあまり問題にならないが、エラーメッセージやドキュメントをかなり難解にする欠点がある。
+これらの一部は GAT の代わりに <a href="https://crates.io/crates/nougat"><code>nougat</code></a> のような Polyfill を使うと解決できる。ただしその場合、API は GAT のそれと似て非なるものになる。これらは通常の使用ではあまり問題にならないが、エラーメッセージやドキュメントをかなり難解にする欠点がある。
 				</p> <p>
 (サンプルは通常の GAT とあまり変わらないので割愛。)
 				</p>
@@ -175,15 +175,15 @@ impl&lt;'arr, T&gt; LendingIterator for WindowsMut&lt;'arr, T&gt; {
 				<dt>
 <a href="https://crates.io/crates/streaming-iterator"><code>streaming-iterator</code></a>
 				</dt>
-				<dd>限定用法</dd>
+				<dd>限定実装</dd>
 				<dt>
 <a href="https://crates.io/crates/gat-lending-iterator"><code>gat-lending-iterator</code></a>
 				</dt>
-				<dd>汎用用法 (GAT) </dd>
+				<dd>汎用実装 (GAT) </dd>
 				<dt>
 <a href="https://crates.io/crates/lending-iterator"><code>lending-iterator</code></a>
 				</dt>
-				<dd>汎用用法 (GAT Polyfill) </dd>
+				<dd>汎用実装 (GAT Polyfill) </dd>
 			</dl>
 		</section>
 	</body>
