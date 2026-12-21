@@ -97,25 +97,22 @@ Rust 以外の多くの言語では、ローカル変数に計算過程の中間
 				<section>
 					<h2>サンプル</h2>
 					<p>
-以下では、ライフタイム拡張により <code>Foo::new().val</code> は <code>ref_to_temp</code> と同じライフタイムを持つようになる。しかし、関数 <code>use_ref</code> は引数のライフタイムに <code>'static</code> を要求しているため、そのライフタイムでは短すぎる。
+以下では、ライフタイム拡張により <code>Foo::new()</code> は <code>ref_to_temp</code> と同じライフタイムを持つようになる。しかし、関数 <code>use_ref</code> は引数のライフタイムに <code>'static</code> を要求しているため、そのライフタイムでは短すぎる。
 					</p>
 <pre><code class="language-rust">
 fn main() {
-    let ref_to_temp = &amp;<mark class="error">Foo::new()</mark>.val;
+    let ref_to_temp = &amp;<mark class="error">Foo::new()</mark>;
     use_ref(ref_to_temp);
 }
 
-fn use_ref(arg: &amp;'static i32) {
-    println!("Value is {}.", *arg);
+fn use_ref(arg: &amp;'static Foo) {
+    println!("Value is {}.", arg.0);
 }
 
-struct Foo {
-    val: i32
-}
-
+struct Foo(i32);
 impl Foo {
     fn new() -&gt; Self {
-        Self { val: 0 }
+        Self(0)
     }
 }
 </code></pre>
@@ -123,7 +120,7 @@ impl Foo {
 <mark class="error">error[E0716]</mark><mark class="title">: temporary value dropped while borrowed</mark>
 <mark class="info"> --&gt;</mark> src\main.rs:2:24
 <mark class="info">  |</mark>
-<mark class="info">2 |</mark>     let ref_to_temp = &amp;Foo::new().val;
+<mark class="info">2 |</mark>     let ref_to_temp = &amp;Foo::new();
 <mark class="info">  |</mark>                        <mark class="error">^^^^^^^^^^ creates a temporary value which is freed while still in use</mark>
 <mark class="info">3 |</mark>     use_ref(ref_to_temp);
 <mark class="info">  |</mark>     <mark class="info">-------------------- argument requires that borrow lasts for `'static`</mark>
@@ -153,7 +150,7 @@ impl Foo {
 					</p>
 <pre><code class="language-rust">
 fn main() {
-    let _var = temp().my_ref();
+    let _var = <mark class="error">temp()</mark>.my_ref();
 }
 
 fn temp() -&gt; MyType {
