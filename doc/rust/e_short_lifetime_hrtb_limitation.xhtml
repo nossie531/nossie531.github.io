@@ -15,19 +15,21 @@
 <mark class="error">error</mark><mark class="title">: `T` does not live long enough</mark>
 </samp></pre>
 		<p>
-『<a href="e_short_lifetime.xhtml">error - ライフタイムの不足</a>』の HRTB についての派生パターン。
+『<a href="e_short_lifetime.xhtml">error - ライフタイムの不足</a>』の <a href="hrtb.xhtml">HRTB</a> についての派生パターン。
 		</p> <p>
-これは誤検出で､『<a href="e0597_hrtb_limitation.xhtml">E0597 - 参照中の参照先の破棄 / HRTB の機能制限</a>』と似ている。エラーメッセージにエラー番号が含まれないなど細かな違いこそあるが、周辺事情は共通していると予想される。そのため、概要についてはそちらを参照されたい。
+このエラーは <time>2026 年現在</time>、HRTB に残る<a href="hrtb.xhtml#limitation">制限</a>が原因である。
+		</p> <p>
+そのため、エラーメッセージに "due to current limitations" の文言が含まれる。 
 		</p>
 		<section>
-			<h1>発生条件</h1>
+			<h1>概要</h1>
 			<p>
-基本は E0597 と同じである。ただし、本エラーではライフタイム境界に違反しているのは、具体的な型ではなく型パラメタである。そのため、型パラメタに新たな境界を追加すると修正できる場合がある。
+HRTB の制限によりライフタイム境界が <code>'static</code> と解釈され、型がその境界を満足させられないと、ライフタイムの不足としてエラーになる。
 			</p>
 		</section> <section>
 			<h1>サンプル</h1>
 			<p>
-以下では、関数 <code>with_t</code> に <code>T: 'static</code> の制約を導入するとエラーが治る。
+以下では、関数 <code>with_hrtb</code> の型パラメタ <code>T</code> の型は <code>RefBy&lt;'a&gt;</code> を実装するため、<code>'a</code> から参照できるべきである。しかし、その <code>'a</code> は HRTB であるため、これはどこからでも参照できるべきと解釈される。しかし、実引数はローカルの参照型でありこれを満足しない。
 			</p>
 <pre><code class="language-rust">
 fn main() {
@@ -58,6 +60,13 @@ impl&lt;'a, T: 'a&gt; RefBy&lt;'a&gt; for T {}
 <mark class="info">9 |</mark> fn with_hrtb&lt;T: for&lt;'a&gt; RefBy&lt;'a&gt;&gt;(_: T) {
 <mark class="info">  |</mark>                 <mark class="edit">^^^^^^^^^^^^^^^^^</mark>
 </samp></pre>
+		</section> <section>
+			<h1>解決策</h1>
+			<p>
+本エラーではライフタイム境界に違反しているのは、具体的な型ではなく型パラメタである。そのため、型パラメタに新たな境界を追加すると修正できる場合がある。
+			</p> <p>
+例えば、前述のサンプルでは関数 <code>with_t</code> に <code>T: 'static</code> の境界を導入するとよい。
+			</p>
 		</section> <section>
 			<h1>派生パターン</h1>
 			<ul>

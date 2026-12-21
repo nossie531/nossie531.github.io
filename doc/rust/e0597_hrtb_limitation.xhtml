@@ -17,30 +17,19 @@
 		<p>
 『<a href="e0597.xhtml">E0597 - 参照中の参照先の破棄</a>』の <a href="hrtb.xhtml">HRTB</a> についての派生パターン。
 		</p> <p>
-このエラーは <time>2024 年現在</time>、HRTB に残る<a href="hrtb.xhtml#limitation">制限</a>の一つ。
+このエラーは <time>2026 年現在</time>、HRTB に残る<a href="hrtb.xhtml#limitation">制限</a>の一つ。
 		</p> <p>
 そのため、エラーメッセージに "due to current limitations" の文言が含まれる。
 		</p>
 		<section>
-			<h1>発生条件</h1>
+			<h1>概要</h1>
 			<p>
-HRTB によるライフタイムを <code>'static</code> で代用できないとエラーになる。
+HRTB の制限によりライフタイム境界が <code>'static</code> と解釈され、参照先がその境界を満足させられないと、参照中の参照先の破棄としてエラーになる。
 			</p>
-			<section>
-				<h2>舞台裏 (<code>'static</code> の出所)</h2>
-				<p>
-<code>'static</code> は最も広いライフタイムである。そのため、ライフタイムに <code>'static</code> が指定できる場合、任意のライフタイムが使える確認になる。逆にそれがエラーとなる場合、その利用状況にライフタイムを狭める境界がある確認になる。つまり、現在の制限はこの性質を流用して実装されている。
-				</p>
-			</section> <section>
-				<h2>エラーの意味</h2>
-				<p>
-HRTB によるライフタイムがライフタイム境界として使われる場合、問題の状況になる場合がある。なぜなら現状、その境界は「どこかから参照可能」ではなく「どこからでも参照可能」を意味する。前者はほぼ境界なしと同じだが、後者はかなり厳しい境界になる。
-				</p>
-			</section>
 		</section> <section>
 			<h1>サンプル</h1>
 			<p>
-以下では、関数 <code>with_hrtb</code> の引数はトレイト <code>RefBy&lt;'a&gt;</code> を実装すべきである。そしてここで、<code>'a</code> は HRTB によるライフタイムである。そのため、その引数は <code>'static</code> を含めてどこからでも参照できなければならない。しかし、実引数 <code>&amp;local</code> はそうではない。
+以下では、関数 <code>with_hrtb</code> のパラメタはトレイト <code>RefBy&lt;'a&gt;</code> を実装するため、<code>'a</code> から参照できるべきである。しかし、その <code>'a</code> は HRTB であるため、これはどこからでも参照できるべきと解釈される。しかし、実引数 <code>&amp;local</code> はそうではない。
 			</p>
 <pre><code class="language-rust">
 fn main() {

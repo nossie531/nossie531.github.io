@@ -58,9 +58,30 @@ HRTB と通常のライフタイム注釈には以下の違いがある。
 			<section>
 				<h1 id="limitation">制限</h1>
 				<p>
-<time>2025 年現在</time>、HRTB にはまだ制限が多い。
+<time>2025 年現在</time>、HRTB にはまだ制限がある。
 				</p>
 				<section>
+					<h2>メッセージ</h2>
+					<p>
+この制限によりエラーになるとメッセージに以下の内容が含まれる。
+					</p>
+<pre><samp class="console-rustc">
+<mark class="edit">note</mark>: due to current limitations in the borrow checker, this implies a `'static` lifetime
+</samp></pre>
+					<p>
+これは HRTB によるライフタイムを <code>'static</code> で代用できないと出力される。
+					</p>
+				</section> <section>
+					<h2>舞台裏 (<code>'static</code> の出所)</h2>
+					<p>
+<code>'static</code> は最も広いライフタイムである。そのため、ライフタイムに <code>'static</code> が指定できる場合、任意のライフタイムが使える確認になる。逆にそれがエラーとなる場合、その利用状況にライフタイムを狭める境界がある確認になる。つまり、現在の制限はこの性質を流用して実装されている。
+					</p>
+				</section> <section>
+					<h2>エラーの意味</h2>
+					<p>
+<code>'static</code> による境界は「どこかから参照可能」ではなく「どこからでも参照可能」の意味になる。前者はほぼ境界なしと同じだが、後者はかなり厳しい境界になる。 
+					</p>
+				</section> <section>
 					<h2>関連エラー</h2>
 					<ul>
 						<li>
