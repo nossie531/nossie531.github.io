@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="ja">
+	<head>
+		<title>Rust メモ: E0716 - 一時的な値の参照中の破棄 / HRTB の機能制限 × GAT</title>
+		<link rel="stylesheet" href="style/base.css"/>
+		<script src="../../lib/doc.js"></script>
+		<script src="lib/base.js"></script>
+	</head>
+	<body>
+		<header>
+			<h1><doc-title/></h1>
+		</header>
+<pre><samp class="console-rustc">
+<mark class="error">error[E0716]</mark><mark class="title">: temporary value dropped while borrowed</mark>
+</samp></pre>
+		<p>
+『<a href="e0716_hrtb_limitation.xhtml">E0716 - 一時的な値の参照中の破棄 / HRTB の機能制限</a>』の <a href="associated_type.xhtml#gat">GAT</a> による派生パターン。
+		</p> <p>
+このエラーは <time>2026 年現在</time>、GAT に残る<a href="associated_type.xhtml#gat_limitations">制限</a>の一つ。
+		</p> <p>
+そのため、エラーメッセージに "due to current limitations" の文言が含まれる。
+		</p>
+		<section>
+			<h1>詳細</h1>
+			<p>
+GAT のライフタイム引数は HRTB の対象になる場合が多い。<br/>
+そのため、前述の制限が働き、一時的な値の参照中の破棄がおきやすい。
+			</p>
+		</section> <section>
+			<h1>サンプル</h1>
+			<p>
+以下では、関数 <code>print_items</code> の <code>I::Item&lt;'a&gt;</code> の箇所で、GAT に HRTB が使われている。そのため、渡されるアイテムは <code>'static</code> から参照できなければならない。しかし、変数 <code>arr</code> に由来する型のアイテムはローカル参照を含んでおり、この境界を満足できない。
+			</p>
+<pre><code class="language-rust">
+use std::fmt::Debug;
+
+fn main() {
+    let arr = &amp;mut <mark class="error">[1, 2, 3]</mark>;
+    let iter = &amp;mut WindowsMut::new(arr, 2);
+    print_items(iter);
+}
+
+fn print_items&lt;I&gt;(iter: &amp;mut I)
+where
+	I: LendingIterator,
+	for&lt;'a&gt; I::Item&lt;'a&gt;: Debug,
+{
+	while let Some(item) = iter.next() {
+		println!("{item:?}");
+	}
+}
+
+trait LendingIterator {
+    type Item&lt;'a&gt; where Self: 'a;
+    fn next(&amp;mut self) -&gt; Option&lt;Self::Item&lt;'_&gt;&gt;;
+}
+
+struct WindowsMut&lt;'arr, T&gt; {
+    slice: &amp;'arr mut [T],
+    size: usize,
+    pos: usize,
+}
+
+impl&lt;'arr, T&gt; WindowsMut&lt;'arr, T&gt; {
+    fn new(slice: &amp;'arr mut [T], size: usize) -&gt; Self {
+        assert_ne!(size, 0);
+        Self { slice, size, pos: 0 }
+    }
+}
+
+impl&lt;T&gt; LendingIterator for WindowsMut&lt;'_, T&gt; {
+    type Item&lt;'a&gt; = &amp;'a mut [T] where Self: 'a;
+
+    fn next(&amp;mut self) -&gt; Option&lt;Self::Item&lt;'_&gt;&gt; {
+        let result = self.slice[self.pos..].get_mut(..self.size)?;
+        self.pos += 1;
+        Some(result)
+    }
+}
+</code></pre>
+<pre><samp class="console-rustc">
+<mark class="error">error[E0716]</mark><mark class="title">: temporary value dropped while borrowed</mark>
+<mark class="info">  --&gt;</mark> src\main.rs:4:20
+<mark class="info">   |</mark>
+<mark class="info"> 4 |</mark>     let arr = &amp;mut [1, 2, 3];
+<mark class="info">   |</mark>                    <mark class="error">^^^^^^^^^ creates a temporary value which is freed while still in use</mark>
+<mark class="info"> 5 |</mark>     let iter = &amp;mut WindowsMut::new(arr, 2);
+<mark class="info"> 6 |</mark>     print_items(iter);
+<mark class="info">   |</mark>     <mark class="info">----------------- argument requires that borrow lasts for `'static`</mark>
+<mark class="info"> 7 |</mark> }
+<mark class="info">   |</mark> <mark class="info">- temporary value is freed at the end of this statement</mark>
+<mark class="info">   |</mark>
+<mark class="edit">note</mark>: due to a current limitation of the type system, this implies a `'static` lifetime
+<mark class="info">  --&gt;</mark> src\main.rs:12:2
+<mark class="info">   |</mark>
+<mark class="info">12 |</mark>     for&lt;'a&gt; I::Item&lt;'a&gt;: Debug,
+<mark class="info">   |</mark>     <mark class="edit">^^^^^^^^^^^^^^^^^^^^^^^^^^</mark>
+<mark class="edit">note</mark>: requirement that the value outlives `'static` introduced here
+<mark class="info">  --&gt;</mark> src\main.rs:12:23
+<mark class="info">   |</mark>
+<mark class="info">12 |</mark>     for&lt;'a&gt; I::Item&lt;'a&gt;: Debug,
+<mark class="info">   |</mark>                          <mark class="edit">^^^^^</mark>
+</samp></pre>
+		</section>
+	</body>
+</html>

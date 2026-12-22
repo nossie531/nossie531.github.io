@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="ja">
+	<head>
+		<title>Rust メモ: E0716 - 一時的な値の参照中の破棄 / HRTB の機能制限</title>
+		<link rel="stylesheet" href="style/base.css"/>
+		<script src="../../lib/doc.js"></script>
+		<script src="lib/base.js"></script>
+	</head>
+	<body>
+		<header>
+			<h1><doc-title/></h1>
+		</header>
+<pre><samp class="console-rustc" tabindex="0">
+<mark class="error">error[E0716]</mark><mark class="title">: temporary value dropped while borrowed</mark>
+</samp></pre>
+		<p>
+『<a href="e0716.xhtml">E0716 - 一時的な値の参照中の破棄</a>』の <a href="hrtb.xhtml">HRTB</a> についての派生パターン。
+		</p> <p>
+このエラーは <time>2026 年現在</time>、HRTB に残る<a href="hrtb.xhtml#limitation">制限</a>の一つ。
+		</p> <p>
+そのため、エラーメッセージに "due to current limitations" の文言が含まれる。
+		</p>
+		<section>
+			<h1>概要</h1>
+			<p>
+HRTB の制限によりライフタイム境界が <code>'static</code> と解釈され、参照先がその境界を満足させられないと、一時的な値の参照中の破棄としてエラーになる。
+			</p>
+		</section> <section>
+			<h1>サンプル</h1>
+			<p>
+以下では、関数 <code>with_hrtb</code> のパラメタはトレイト <code>RefBy&lt;'a&gt;</code> を実装するため、<code>'a</code> から参照できるべきである。しかし、その <code>'a</code> は HRTB であるため、これはどこからでも参照できるべきと解釈される。しかし、実引数 <code>ref_to_temp</code> はそうではない。
+			</p>
+<pre><code class="language-rust">
+fn main() {
+    let ref_to_temp = &amp;<mark class="error">Foo::new()</mark>;
+    with_hrtb(ref_to_temp);
+}
+
+fn with_hrtb&lt;T: for&lt;'a&gt; RefBy&lt;'a&gt;&gt;(_: T) {
+    // nop.
+}
+
+trait RefBy&lt;'a&gt; {}
+impl&lt;'a, T: 'a&gt; RefBy&lt;'a&gt; for T {}
+
+struct Foo(i32);
+impl Foo {
+    fn new() -&gt; Self {
+        Self(0)
+    }
+}
+</code></pre>
+<pre><samp class="console-rustc">
+<mark class="error">error[E0716]</mark><mark class="title">: temporary value dropped while borrowed</mark>
+<mark class="info"> --&gt;</mark> src\main.rs:2:24
+<mark class="info">  |</mark>
+<mark class="info">2 |</mark>     let ref_to_temp = &amp;Foo::new();
+<mark class="info">  |</mark>                        <mark class="error">^^^^^^^^^^ creates a temporary value which is freed while still in use</mark>
+<mark class="info">3 |</mark>     with_hrtb(ref_to_temp);
+<mark class="info">  |</mark>     <mark class="info">---------------------- argument requires that borrow lasts for `'static`</mark>
+<mark class="info">4 |</mark> }
+<mark class="info">  |</mark> <mark class="info">- temporary value is freed at the end of this statement</mark>
+<mark class="info">  |</mark>
+<mark class="edit">note</mark>: due to a current limitation of the type system, this implies a `'static` lifetime
+<mark class="info"> --&gt;</mark> src\main.rs:6:17
+<mark class="info">  |</mark>
+<mark class="info">6 |</mark> fn with_hrtb&lt;T: for&lt;'a&gt; RefBy&lt;'a&gt;&gt;(_: T) {
+<mark class="info">  |</mark>                 <mark class="edit">^^^^^^^^^^^^^^^^^</mark>
+<mark class="edit">note</mark>: requirement that the value outlives `'static` introduced here
+<mark class="info"> --&gt;</mark> src\main.rs:6:17
+<mark class="info">  |</mark>
+<mark class="info">6 |</mark> fn with_hrtb&lt;T: for&lt;'a&gt; RefBy&lt;'a&gt;&gt;(_: T) {
+<mark class="info">  |</mark>                 <mark class="edit">^^^^^^^^^^^^^^^^^</mark>
+</samp></pre>
+		</section> <section>
+			<h1>派生パターン</h1>
+			<ul>
+				<li>
+<a href="e0716_hrtb_limitation_gat.xhtml">[E0716] 一時的な値の参照中の破棄 / HRTB の機能制限 × GAT</a>
+				</li>
+			</ul>
+		</section>
+	</body>
+</html>

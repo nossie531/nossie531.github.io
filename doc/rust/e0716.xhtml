@@ -189,6 +189,19 @@ impl Drop for MyRef&lt;'_&gt; {
 <mark class="info">  |</mark>
 </samp></pre>
 				</section>
+			</section> <section>
+				<hgroup>
+					<h1>パターン D</h1>
+					<div class="subTitle">HRTB の制限</div>
+				</hgroup>
+				<pre><samp class="console-rustc">
+<mark class="edit">note</mark>: due to current limitations in the borrow checker, this implies a `'static` lifetime
+</samp></pre>
+				<p>
+このパターンはエラーメッセージに上記の特徴的な注釈が含まれる。
+				</p> <p>
+詳しくは『<a href="e0716_hrtb_limitation.xhtml">E0716 - 一時的な値の参照中の破棄 / HRTB の機能制限</a>』を参照。
+				</p>
 			</section>
 		</section>
 	</body>

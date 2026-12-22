@@ -17,12 +17,15 @@
 		<p>
 『<a href="e0597_hrtb_limitation.xhtml">E0597 - 参照中の参照先の破棄 / HRTB の機能制限</a>』の <a href="associated_type.xhtml#gat">GAT</a> についての派生パターン。
 		</p> <p>
-このエラーは <time>2024 年現在</time>、GAT に残る<a href="associated_type.xhtml#gat_limitations">制限</a>の一つ。
+このエラーは <time>2026 年現在</time>、GAT に残る<a href="associated_type.xhtml#gat_limitations">制限</a>の一つ。
+		</p> <p>
+そのため、エラーメッセージに "due to current limitations" の文言が含まれる。
 		</p>
 		<section>
 			<h1>詳細</h1>
 			<p>
-GAT のライフタイム引数は <code>Self</code> を境界づける場合が多い。そのため、このライフタイム引数が HRTB から与えられると、前述の HRTB の制限により、<code>Self</code> を <code>'static</code> から参照できなければならなくなる。これはとても厳しい制限となる。
+GAT のライフタイム引数は HRTB の対象になる場合が多い。<br/>
+そのため、前述の制限が働き、参照中の参照先の破棄がおきやすい。
 			</p>
 		</section> <section>
 			<h1>サンプル</h1>
