@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="ja">
+	<head>
+		<title>Rust メモ: GAT の制限回避</title>
+		<link rel="stylesheet" href="style/base.css"/>
+		<script src="../../lib/doc.js"></script>
+		<script src="lib/base.js"></script>
+	</head>
+	<body>
+		<header>
+			<h1><doc-title/></h1>
+		</header>
+		<p>
+GAT の制限の回避方法について。
+		</p>
+		<section>
+			<h1>概要</h1>
+			<p>
+2026 年現在、<a href="associated_type.xhtml">GAT</a> には厄介な<a href="associated_type.xhtml#gat_limitations">制限</a>が残っている。
+			</p> <p>
+しかし、これらの制限の一部は GAT と同等の効果を狙った手法では発生しない。もちろん、それらには別の欠点もあるが、結局は使い方次第である。そのため、ここではそれらの方法について紹介している。
+			</p>
+		</section> <section>
+			<h1>解決策</h1>
+			<p>
+『<a href="lending_iterator.xhtml">Lending Iterator パターン</a> - <a href="lending_iterator.xhtml#by_gat">GAT 実装</a>』のサンプルを土台とする。
+			</p>
+			<doc-nav-sub/>
+			<p>
+欠点: どちらの解決策もコードが難解になる。それらが GAT の代替案だと知っていてもなお読みにくく、そうでなければ殆ど理解できないだろう。ちなみに、どちらの解決策がまだましだと感じるかは人によると思う。
+			</p> <p>
+利点: どちらの解決策も <a href="hrtb.xhtml">HRTB</a> の<a href="hrtb.xhtml#limitation">制限</a>に起因する問題を回避できる。さらに、解決策 1 ではトレイトを <code>dyn</code> 互換にできる。また、解決策 1 と 2 を組み合わせてもよい。
+			</p>
+			<section>
+				<hgroup>
+					<h1>解決策 1</h1>
+					<div class="subTitle"> <code>dyn</code> 型の利用</div>
+				</hgroup>
+				<p>
+関連型を GAT から通常のものに変更し、そのライフタイムや境界を境界用トレイトに移す。この時、境界トレイトを満足させるダミーの型に <code>dyn</code> 型を用いる。
+				</p>
+				<section>
+					<h2>サンプル</h2>
+					<p>
+以下では、<code>ItemOn</code> が境界用トレイトになっている。
+					</p>
+<pre><code class="language-rust">
+fn main() {
+    let arr = &amp;mut [1, 2, 3];
+    let iter = &amp;mut WindowsMut::new(arr, 2);
+    assert_eq!(iter.next(), Some([1, 2].as_mut_slice()));
+    assert_eq!(iter.next(), Some([2, 3].as_mut_slice()));
+    assert_eq!(iter.next(), None);
+}
+
+trait ItemOn&lt;'a&gt; {
+    type Type;
+}
+
+trait LendingIterator {
+    type Item: ?Sized + for&lt;'x&gt; ItemOn&lt;'x&gt;;
+    fn next(&amp;mut self) -&gt; Option&lt;&lt;Self::Item as ItemOn&lt;'_&gt;&gt;::Type&gt;;
+}
+
+struct WindowsMut&lt;'a, T&gt; {
+    slice: &amp;'a mut [T],
+    size: usize,
+    pos: usize,
+}
+
+impl&lt;'a, T&gt; WindowsMut&lt;'a, T&gt; {
+    pub fn new(slice: &amp;'a mut [T], size: usize) -&gt; Self {
+        assert_ne!(size, 0);
+        Self { slice, size, pos: 0 }
+    }
+}
+
+impl&lt;'a, T&gt; LendingIterator for WindowsMut&lt;'a, T&gt; {
+    type Item = dyn for&lt;'x&gt; ItemOn&lt;'x, Type = &amp;'x mut [T]&gt;;
+    fn next(&amp;mut self) -&gt; Option&lt;&lt;Self::Item as ItemOn&lt;'_&gt;&gt;::Type&gt; {
+        let offset = self.pos;
+        self.pos += 1;
+        self.slice.get_mut(offset..offset + self.size)
+    }
+}
+</code></pre>
+					<p>
+以下の断片では、上記の変数 <code>iter</code> を <code>dyn</code> 互換にする方法を示している。
+					</p>
+<pre><code class="language-rust">
+let iter = iter as &amp;mut dyn LendingIterator
+    &lt;Item = dyn for&lt;'x&gt; ItemOn&lt;'x, Type = &amp;'x mut [i32]&gt;&gt;;
+</code></pre>
+				</section>
+			</section> <section>
+				<hgroup>
+					<h1>解決策 2</h1>
+					<div class="subTitle">上位トレイトの利用</div>
+				</hgroup>
+				<p>
+関連型を廃止し、そのライフタイムや境界を上位トレイトに移す。この時、<code>Self: 'a</code> の境界を表現するために、上位トレイトの型パラメタの既定値に <code>&amp;'a Self</code> を使う (何故これが <code>Self: 'a</code> の代役になるのかについては『<a href="implied_lifetime_bound.xhtml">暗黙のライフタイム境界</a>』を参照)。
+				</p>
+				<section>
+					<h2>サンプル</h2>
+					<p>
+以下では、<code>LendingIteratorItem</code> が関連型の代わりをしている。
+					</p>
+<pre><code class="language-rust">
+fn main() {
+    let arr = &amp;mut [1, 2, 3];
+    let iter = &amp;mut WindowsMut::new(arr, 2);
+    assert_eq!(iter.next(), Some([1, 2].as_mut_slice()));
+    assert_eq!(iter.next(), Some([2, 3].as_mut_slice()));
+    assert_eq!(iter.next(), None);
+}
+
+trait LendingIterator: for&lt;'a&gt; LendingIteratorItem&lt;'a&gt; {
+    fn next(&amp;mut self) -&gt; Option&lt;&lt;Self as LendingIteratorItem&lt;'_&gt;&gt;::T&gt;;
+}
+
+trait LendingIteratorItem&lt;'a, _ImplicitBounds = &amp;'a Self&gt; {
+    type T;
+}
+
+struct WindowsMut&lt;'a, T&gt; {
+    slice: &amp;'a mut [T],
+    size: usize,
+    pos: usize,
+}
+
+impl&lt;'a, T&gt; WindowsMut&lt;'a, T&gt; {
+    fn new(slice: &amp;'a mut [T], size: usize) -&gt; Self {
+        assert_ne!(size, 0);
+        Self { slice, size, pos: 0 }
+    }
+}
+
+impl&lt;'a, T&gt; LendingIteratorItem&lt;'a&gt; for WindowsMut&lt;'_, T&gt; {
+    type T = &amp;'a mut [T];
+}
+
+impl&lt;T&gt; LendingIterator for WindowsMut&lt;'_, T&gt; {
+    fn next(&amp;mut self) -&gt; Option&lt;&lt;Self as LendingIteratorItem&lt;'_&gt;&gt;::T&gt; {
+        let result = self.slice[self.pos..].get_mut(..self.size)?;
+        self.pos += 1;
+        Some(result)
+    }
+}
+</code></pre>
+				</section>
+			</section>
+		</section> <section>
+			<h1>クレート紹介</h1>
+			<dl class="normal">
+				<dt>
+<a href="https://crates.io/crates/nougat"><code>nougat</code></a>
+				</dt>
+				<dd>
+					<p>
+上記の解決策 2 と似たスタイルによる GAT の Polyfill。トレイトやその実装に属性を付加するだけで、GAT とほぼ同じコードで書けるようになる。ただし、エラーやドキュメントは内部で生成された API について出力されるため、かなり読みにくくなる。また、手続きマクロを使用しているため、その解析用の依存クレートがやや重い。
+					</p> <p>
+なお、以下のような利用もできる。
+					</p>
+					<ol>
+						<li>
+GAT スタイルでコードを記述
+						</li> <li>
+nougat の属性を付加
+						</li> <li>
+マクロの展開結果を<a href="macro_expand.xhtml">確認</a>
+						</li> <li>
+自分なりに分かりやすく編集 
+						</li>
+					</ol>
+				</dd>
+			</dl>
+		</section> <section>
+			<h1>参考文献</h1>
+			<ul>
+				<li>
+<a href="https://sabrinajewson.org/blog/the-better-alternative-to-lifetime-gats">The Better Alternative to Lifetime GATs</a>
+					<p>
+捕捉: リンク先の "Workaround 1" が当文書の『解決策 1』に "Workaround 2" から "Workaround 3" への流れが当文書の『解決策 2』に該当する。なお、リンク先では最初の方法にて E0308 エラーになるパターンを示しているが、2026 年現在この問題は解消されているようである。
+					</p>
+				</li>
+			</ul>
+		</section>
+	</body>
+</html>
