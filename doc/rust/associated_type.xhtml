@@ -262,7 +262,7 @@ impl IntCollection for Vec&lt;i32&gt; {
 			</section> <section>
 				<h1 id="gat_limitations">制限</h1>
 				<p>
-<time>2024 年現在</time>、GAT にはまだ制限が多い。この事は<a href="https://blog.rust-lang.org/2022/10/28/gats-stabilization.html#when-gats-go-wrong-a-few-current-bugs-and-limitations">公式ブログ</a>でも紹介されている。それによると、これは導入 (Rust 1.65: 2022/11/03) を急いだ結果らしく、将来的には改善される見込みらしい。
+<time>2026 年現在</time>、GAT にはまだ制限が多い。この事は<a href="https://blog.rust-lang.org/2022/10/28/gats-stabilization.html#when-gats-go-wrong-a-few-current-bugs-and-limitations">公式ブログ</a>でも紹介されている。それによると、これは導入 (Rust 1.65: 2022/11/03) を急いだ結果らしく、将来的には改善される見込みらしい。
 				</p>
 				<ul>
 					<li>
@@ -274,9 +274,12 @@ impl IntCollection for Vec&lt;i32&gt; {
 					</li> <li>
 <a href="e_short_lifetime_hrtb_limitation_gat.xhtml">[error] ライフタイムの不足 / HRTB の機能制限 × GAT</a>
 					</li> <li>
-GAT を使ったトレイトは dyn を使用不可
+GAT を使ったトレイトは <code>dyn</code> 非互換 
 					</li>
 				</ul>
+				<p>
+『<a href="vs_gat_limitation.xhtml">GAT の制限回避</a>』で紹介する方法を使うと、GAT と同様の効果を GAT なしで得られる。これにより、HRTB や dyn 関連の問題を回避できる場合がある。ただし、コードの可読性は著しく下がる。
+				</p>
 			</section>
 		</section>
 	</body>
