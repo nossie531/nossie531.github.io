@@ -82,14 +82,14 @@ trait MutRefIterator {
     fn next(&amp;mut self) -&gt; Option&lt;&amp;mut Self::Item&gt;;
 }
 
-struct WindowsMut&lt;'arr, T&gt; {
-    slice: &amp;'arr mut [T],
+struct WindowsMut&lt;'a, T&gt; {
+    slice: &amp;'a mut [T],
     size: usize,
     pos: usize,
 }
 
-impl&lt;'arr, T&gt; WindowsMut&lt;'arr, T&gt; {
-    fn new(slice: &amp;'arr mut [T], size: usize) -&gt; Self {
+impl&lt;'a, T&gt; WindowsMut&lt;'a, T&gt; {
+    fn new(slice: &amp;'a mut [T], size: usize) -&gt; Self {
         assert_ne!(size, 0);
         Self { slice, size, pos: 0 }
     }
@@ -132,14 +132,14 @@ trait LendingIterator {
     fn next(&amp;mut self) -&gt; Option&lt;Self::Item&lt;'_&gt;&gt;;
 }
 
-struct WindowsMut&lt;'arr, T&gt; {
-    slice: &amp;'arr mut [T],
+struct WindowsMut&lt;'a, T&gt; {
+    slice: &amp;'a mut [T],
     size: usize,
     pos: usize,
 }
 
-impl&lt;'arr, T&gt; WindowsMut&lt;'arr, T&gt; {
-    fn new(slice: &amp;'arr mut [T], size: usize) -&gt; Self {
+impl&lt;'a, T&gt; WindowsMut&lt;'a, T&gt; {
+    fn new(slice: &amp;'a mut [T], size: usize) -&gt; Self {
         assert_ne!(size, 0);
         Self { slice, size, pos: 0 }
     }
