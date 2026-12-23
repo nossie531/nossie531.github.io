@@ -44,7 +44,7 @@
 <pre><code class="language-rust">
 fn main() {
     let nop = |_| {};
-    callback(nop, &amp;42);
+    <mark class="error">callback(nop, &amp;42)</mark>;
 }
 
 fn callback(f: impl FnOnce(&amp;i32), x: &amp;i32) {
