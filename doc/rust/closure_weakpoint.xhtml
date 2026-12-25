@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="ja">
+	<head>
+		<title>Rust メモ: クロージャの弱点と対策</title>
+		<link rel="stylesheet" href="style/base.css"/>
+		<script src="../../lib/doc.js"></script>
+		<script src="lib/base.js"></script>
+	</head>
+	<body>
+		<header>
+			<h1><doc-title/></h1>
+		</header>
+		<p>
+クロージャの弱点と対策について。
+		</p>
+		<aside class="normal moan">
+			<p>
+メモした理由。
+			</p> <p>
+あまり良い方法が見つからなかった。
+			</p>
+		</aside>
+		<section>
+			<h1>課題</h1>
+			<p>
+Rust のクロージャは意外な状況で使えなくなる (または使いにくい)。
+			</p> <p>
+身近な状況、例えば参照を戻すイテレータの取扱などでもこれは起こる。
+			</p>
+			<section>
+				<h2>原因</h2>
+				<p>
+Rust のクロージャには以下の特性がある。
+				</p>
+				<ul>
+					<li>
+引数や戻り値の型を <code>impl</code> 抽象化できない。
+					</li> <li>
+引数や戻り値の型指定しても HRTB を記述できない。
+					</li> <li>
+引数や戻り値を型推論しても HRTB を含む型は候補にならない。
+					</li>
+				</ul>
+				<p>
+まず、<code>impl</code> 抽象化ができないため、イテレータでメソッドチェーンした型などは型指定が複雑すぎて頭痛がするだろう。そして、HRTB は型推論でも型指定でも悪さをする。なお、<a href="nightly_unstable.xhtml#feature">不安定な機能</a> (<a href="https://rust-lang.github.io/rfcs/3216-closure-lifetime-binder.html"><code>closure_lifetime_binder</code></a>) を使えば、型指定する手段は残る。
+				</p>
+			</section> <section>
+				<h2>サンプル</h2>
+				<p>
+以下では、関数 <code>select</code> の戻り値を型推論している。しかし、その実際の型はコレクションの各アイテムの参照へのイテレータであり、そこには引数由来の HRTB が含まれている。そのため、この型推論は失敗する。
+				</p>
+<pre><code class="language-rust">
+fn main() {
+    let vec = vec![1, 2, 3, 4, 5];
+    let capture = 2;
+    let select = |vec: &amp;Vec&lt;i32&gt;| {
+        <mark class="error">vec.iter().filter(move |&amp;x| x % capture == 0)</mark>
+    };
+
+    let result = select(&amp;vec);
+    assert!(result.eq([2, 4].iter()))
+}
+</code></pre>
+<pre><samp class="console-rustc">
+<mark class="error">error</mark><mark class="title">: lifetime may not live long enough</mark>
+<mark class="info"> --&gt;</mark> src\main.rs:5:9
+<mark class="info">  |</mark>
+<mark class="info">4 |</mark>     let select = |vec: &amp;Vec&lt;i32&gt;| {
+<mark class="info">  |</mark>                        <mark class="info">-</mark>        <mark class="info">- return type of closure is `Filter&lt;Iter&lt;'2, i32&gt;, {closure@...}&gt;</mark>`
+<mark class="info">  |</mark>                        <mark class="info">|</mark>
+<mark class="info">  |</mark>                        <mark class="info">let's call the lifetime of this reference `'1</mark>`
+<mark class="info">5 |</mark>         vec.iter().filter(move |&amp;x| x % capture == 0)
+<mark class="info">  |</mark>         <mark class="error">^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ returning this value requires that `'1` must outlive `'2`</mark>
+</samp></pre>
+			</section>
+		</section>
+		<section>
+			<h1>解決策</h1>
+			<p>
+クロージャはコマンドパターンの糖衣でしかない。
+			</p> <p>
+そのため、いざとなればコマンドパターンに切り替えれば、何とでも回避できる。
+			</p> <p>
+とは言え、この手法はいつも手軽に書いているコードが急に物々しくなる悲しさがある。
+			</p>
+			<section>
+				<h2>サンプル</h2>
+				<p>
+以下では、<code>SelectCommand</code> 型がクロージャの代役をしている。
+				</p>
+<pre><code class="language-rust">
+fn main() {
+    let vec = vec![1, 2, 3, 4, 5];
+    let select = SelectCommand { capture: 2 };
+    let result = select.exec(&amp;vec);
+    assert!(result.eq([2, 4].iter()))
+}
+
+struct SelectCommand {
+    capture: i32,
+}
+
+impl SelectCommand {
+    fn exec&lt;'a&gt;(&amp;self, vec: &amp;'a Vec&lt;i32&gt;) -&gt; impl Iterator&lt;Item = &amp;'a i32&gt; {
+        vec.iter().filter(move |&amp;x| x % self.capture == 0)
+    }
+}
+</code></pre>
+			</section>
+		</section>
+	</body>
+</html>
+

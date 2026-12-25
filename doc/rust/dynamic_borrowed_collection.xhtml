@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" xml:lang="ja">
 	<head>
-		<title>Rust メモ: コレクションと動的借用</title>
+		<title>Rust メモ: 動的借用とコレクション</title>
 		<link rel="stylesheet" href="style/base.css"/>
 		<script src="../../lib/doc.js"></script>
 		<script src="lib/base.js"></script>
@@ -12,7 +12,7 @@
 			<h1><doc-title/></h1>
 		</header>
 		<p>
-コレクションを動的借用する場合の定石について。
+動的借用されたコレクションの扱い方について。
 		</p>
 		<aside class="normal">
 			<p>
@@ -26,25 +26,38 @@
 			<section>
 				<h2>コレクションの小技</h2>
 				<p>
-コレクションからイテレータを取得して <code>impl Iterator&lt;Item = &amp;T&gt;</code> のように抽象化すると、コレクションそのものを扱うよりも汎用性が高くなる。
+コレクションからイテレータを取得して <code>impl Iterator&lt;Item = &amp;T&gt;</code> のようにすると、具体的なコレクション型への依存をなくせる。
 				</p>
 			</section> <section>
-				<h2>動的借用時の問題点</h2>
+				<h2>動的借用とコレクション</h2>
 				<p>
-上記の技法はそのままでは動的借用されたコレクションでは使えない。なぜなら、イテレータは一般的にコレクションから借用されるのでなく生成される。そのため、コレクション経由のイテレータの借用は不可能である。つまり、動的借用されるコレクションからイテレータを動的借用する事もできない。
-				</p>
-			</section> <section>
-				<h2>解決策</h2>
-				<p>
-コレクションに <code>AsIterator</code> トレイトを導入し、そこからイテレータを生成するとよい。
+動的借用を行える型、例えば <a href="https://doc.rust-lang.org/std"><code>std</code></a> では <a href="https://doc.rust-lang.org/std/cell/struct.RefCell.html"><code>RefCell&lt;T&gt;</code></a>, <a href="https://doc.rust-lang.org/std/sync/struct.RwLock.html"><code>RwLock&lt;T&gt;</code></a>, <a href="https://doc.rust-lang.org/std/sync/struct.Mutex.html"><code>Mutex&lt;T&gt;</code></a> などがあるが、これらにコレクションを含めたい場合もあるだろう。
+				</p> <p>
+しかし、動的借用されたコレクションでは上記の小技は使用できなくなる。なぜなら、一般にイテレータはコレクションから借用されるのではなく生成される。そのため、コレクションの動的借用はイテレータへと引き継がれない。
 				</p>
 			</section>
 		</section> <section>
-			<h1>サンプル</h1>
+			<h1>解決策</h1>
 			<p>
-以下では、動的借用の例として <a href="https://doc.rust-lang.org/std/cell/struct.RefCell.html"><code>RefCell&lt;T&gt;</code></a> を使用している。<br/>
-(<a href="https://doc.rust-lang.org/std/sync/struct.RwLock.html"><code>RwLock&lt;T&gt;</code></a> や <a href="https://doc.rust-lang.org/std/sync/struct.Mutex.html"><code>Mutex&lt;T&gt;</code></a> でも同様の解決方法が適用可能。)
+<code>AsIterator</code> トレイトを導入し、そこからイテレータを生成するとよい。
 			</p>
+			<doc-nav-sub/>
+			<p>
+解決策 1 は 2 よりも単純だが、イテレータのアイテムを参照型に限定している。そのため、イテレータを内部で変換する用法には向かない。なぜなら、変換先のイテレータのアイテムまで参照型に限定したくはない。具体的には、解決策 2 のサンプルの <code>values_x</code> は解決策 1 ではできない。
+			</p>
+			<section>
+				<hgroup>
+					<h1>解決策 1</h1>
+					<div class="subTitle">簡易版</div>
+				</hgroup>
+				<p>
+<code>AsIterator</code> のアイテムを参照型に限定した方法。
+				</p>
+				<section>
+					<h2>サンプル</h2>
+					<p>
+以下では、一般的なアプリにありそうな例を示している。
+					</p>
 <pre><code class="language-rust">
 use std::cell::{Ref, RefCell};
 
@@ -56,6 +69,11 @@ fn main() {
 
 struct SomeType(RefCell&lt;SomeInfo&gt;);
 
+struct SomeInfo {
+    id: String,
+    values: Vec&lt;i32&gt;,
+}
+
 impl SomeType {
     fn new(id: String, values: Vec&lt;i32&gt;) -&gt; Self {
         Self(RefCell::new(SomeInfo { id, values }))
@@ -65,14 +83,9 @@ impl SomeType {
         self.0.borrow().id.to_string()
     }
 
-    fn values(&amp;self) -&gt; Ref&lt;'_, impl AsIterator&lt;Item = i32&gt;&gt; {
+    fn values(&amp;self) -&gt; impl AsIterator&lt;Item = i32&gt; {
         Ref::map(self.0.borrow(), |x| &amp;x.values)
     }
-}
-
-struct SomeInfo {
-    id: String,
-    values: Vec&lt;i32&gt;,
 }
 
 trait AsIterator {
@@ -80,13 +93,95 @@ trait AsIterator {
     fn iter(&amp;self) -&gt; impl Iterator&lt;Item = &amp;Self::Item&gt;;
 }
 
-impl&lt;T&gt; AsIterator for Vec&lt;T&gt; {
+impl&lt;'a, T&gt; AsIterator for Ref&lt;'a, Vec&lt;T&gt;&gt; {
     type Item = T;
     fn iter(&amp;self) -&gt; impl Iterator&lt;Item = &amp;Self::Item&gt; {
         &lt;[T]&gt;::iter(&amp;self)
     }
 }
 </code></pre>
+				</section>
+			</section> <section>
+				<hgroup>
+					<h1>解決策 2</h1>
+					<div class="subTitle">汎用版</div>
+				</hgroup>
+				<p>
+<code>AsIterator</code> をより汎用的に実装した方法。
+				</p>
+				<section>
+					<h2>サンプル</h2>
+					<p>
+以下では、<a href="associated_type.xhtml#gat">GAT</a> の<a href="associated_type.xhtml#gat_limitations">制限</a>の回避にクレート <a href="https://crates.io/crates/nougat"><code>nougat</code></a> を使っている。また、内部型 <code>AsIteratorX</code> は『<a href="closure_weakpoint.xhtml">クロージャの弱点と対策</a>』を意識している。この辺りは将来の Rust に期待したい。
+					</p>
+<pre><code class="language-rust">
+#![allow(uncommon_codepoints)] // &lt;-- for `nougat`.
+use std::cell::{Ref, RefCell};
+use nougat::{Gat, apply, gat};
+
+fn main() {
+    let var = SomeType::new("test".to_string(), vec![1, 2, 3]);
+    assert_eq!(var.id(), "test");
+    assert!(var.values().iter().eq(vec![1, 2, 3].iter()));
+    assert!(var.values_x(2).iter().eq(vec![2, 4, 6].into_iter()));
+}
+
+struct SomeType(RefCell&lt;SomeInfo&gt;);
+
+struct SomeInfo {
+    id: String,
+    values: Vec&lt;i32&gt;,
+}
+
+impl SomeType {
+    fn new(id: String, values: Vec&lt;i32&gt;) -&gt; Self {
+        Self(RefCell::new(SomeInfo { id, values }))
+    }
+
+    fn id(&amp;self) -&gt; String {
+        self.0.borrow().id.to_string()
+    }
+
+    #[apply(Gat!)]
+    fn values(&amp;self) -&gt; impl for&lt;'a&gt; AsIterator&lt;Item&lt;'a&gt; = &amp;'a i32&gt; + '_ {
+        Ref::map(self.0.borrow(), |x| &amp;x.values)
+    }
+
+    #[apply(Gat!)]
+    fn values_x(&amp;self, m: i32) -&gt; impl for&lt;'a&gt; AsIterator&lt;Item&lt;'a&gt; = i32&gt; + '_ {
+        return AsIteratorX { base: self.0.borrow(), m };
+
+        struct AsIteratorX&lt;'a&gt; {
+            base: Ref&lt;'a, SomeInfo&gt;,
+            m: i32,
+        }
+
+        #[gat]
+        impl&lt;'a&gt; AsIterator for AsIteratorX&lt;'a&gt; {
+            type Item&lt;'x&gt; = i32 where Self: 'x;
+            fn iter(&amp;self) -&gt; impl Iterator&lt;Item = Self::Item&lt;'_&gt;&gt; {
+                self.base.values.iter().map(|x| *x * self.m)
+            }
+        }
+    }
+}
+
+#[gat]
+trait AsIterator {
+    type Item&lt;'a&gt; where Self: 'a;
+    fn iter(&amp;self) -&gt; impl Iterator&lt;Item = Self::Item&lt;'_&gt;&gt;;
+}
+
+#[gat]
+impl&lt;'a, T&gt; AsIterator for Ref&lt;'a, Vec&lt;T&gt;&gt; {
+    type Item&lt;'x&gt; = &amp;'x T  where Self: 'x;
+    fn iter(&amp;self) -&gt; impl Iterator&lt;Item = Self::Item&lt;'_&gt;&gt; {
+        &lt;[T]&gt;::iter(&amp;self)
+    }
+}
+</code></pre>
+				</section>
+			</section>
 		</section>
 	</body>
 </html>

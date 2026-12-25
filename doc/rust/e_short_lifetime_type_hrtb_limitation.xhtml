@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" xml:lang="ja">
 	<head>
-		<title>Rust メモ: error - ライフタイムの不足 / HRTB の機能制限</title>
+		<title>Rust メモ: error - 型のライフタイム不足 / HRTB の機能制限</title>
 		<link rel="stylesheet" href="style/base.css"/>
 		<script src="../../lib/doc.js"></script>
 		<script src="lib/base.js"></script>
@@ -15,16 +15,14 @@
 <mark class="error">error</mark><mark class="title">: `T` does not live long enough</mark>
 </samp></pre>
 		<p>
-『<a href="e_short_lifetime.xhtml">error - ライフタイムの不足</a>』の <a href="hrtb.xhtml">HRTB</a> についての派生パターン。
-		</p> <p>
-このエラーは <time>2026 年現在</time>、HRTB に残る<a href="hrtb.xhtml#limitation">制限</a>が原因である。
+このエラーは <time>2026 年現在</time>、<a href="hrtb.xhtml">HRTB</a> に残る<a href="hrtb.xhtml#limitation">制限</a>が原因である。
 		</p> <p>
 そのため、エラーメッセージに "due to current limitations" の文言が含まれる。 
 		</p>
 		<section>
 			<h1>概要</h1>
 			<p>
-HRTB の制限によりライフタイム境界が <code>'static</code> と解釈され、型がその境界を満足させられないと、ライフタイムの不足としてエラーになる。
+HRTB の制限によりライフタイム境界が <code>'static</code> と解釈され、型がその境界を満足させられないと、型のライフタイム不足としてエラーになる。
 			</p>
 		</section> <section>
 			<h1>サンプル</h1>
@@ -71,7 +69,7 @@ impl&lt;'a, T: 'a&gt; RefBy&lt;'a&gt; for T {}
 			<h1>派生パターン</h1>
 			<ul>
 				<li>
-<a href="e_short_lifetime_hrtb_limitation_gat.xhtml">[error] ライフタイムの不足 / HRTB の機能制限 × GAT</a>
+<a href="e_short_lifetime_type_hrtb_limitation_gat.xhtml">[error] 型のライフタイム不足 / HRTB の機能制限 × GAT</a>
 				</li>
 			</ul>
 		</section>
