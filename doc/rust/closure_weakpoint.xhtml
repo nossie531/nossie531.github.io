@@ -37,13 +37,15 @@ Rust のクロージャには以下の特性がある。
 					<li>
 引数や戻り値の型を <code>impl</code> 抽象化できない。
 					</li> <li>
-引数や戻り値の型指定しても HRTB を記述できない。
+引数や戻り値の型指定しても HRTB を含められない。
 					</li> <li>
 引数や戻り値を型推論しても HRTB を含む型は候補にならない。
 					</li>
 				</ul>
 				<p>
-まず、<code>impl</code> 抽象化ができないため、イテレータでメソッドチェーンした型などは型指定が複雑すぎて頭痛がするだろう。そして、HRTB は型推論でも型指定でも悪さをする。なお、<a href="nightly_unstable.xhtml#feature">不安定な機能</a> (<a href="https://rust-lang.github.io/rfcs/3216-closure-lifetime-binder.html"><code>closure_lifetime_binder</code></a>) を使えば、型指定する手段は残る。
+これにより特定のパターンでは八方ふさがりな状況になる。
+				</p> <p>
+なぜなら、まず <code>impl</code> 抽象化ができないため、具体的な型を記述できない関数やラムダは型推論が必須になる。また、イテレータでメソッドチェーンした型などは複雑すぎるため、これも型推論が欲しい。しかし、型推論は HRTB を対象としない。なお、型指定しても結局は同じだが、これには<a href="nightly_unstable.xhtml#feature">不安定な機能</a> <a href="https://rust-lang.github.io/rfcs/3216-closure-lifetime-binder.html"><code>closure_lifetime_binder</code></a> が使える事もある。
 				</p>
 			</section> <section>
 				<h2>サンプル</h2>
