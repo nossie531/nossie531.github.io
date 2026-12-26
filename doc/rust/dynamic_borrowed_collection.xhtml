@@ -112,7 +112,7 @@ impl&lt;'a, T&gt; AsIterator for Ref&lt;'a, Vec&lt;T&gt;&gt; {
 				<section>
 					<h2>サンプル</h2>
 					<p>
-以下では、<a href="associated_type.xhtml#gat">GAT</a> の<a href="associated_type.xhtml#gat_limitations">制限</a>の回避にクレート <a href="https://crates.io/crates/nougat"><code>nougat</code></a> を使っている。また、内部型 <code>AsIteratorX</code> は『<a href="closure_weakpoint.xhtml">クロージャの弱点と対策</a>』を意識している。この辺りは将来の Rust に期待したい。
+以下では､『<a href="vs_gat_limitation.xhtml">GAT の制限回避</a>』のためにクレート <a href="https://crates.io/crates/nougat"><code>nougat</code></a> を使用している。また、内部型 <code>AsIteratorX</code> は『<a href="closure_weakpoint.xhtml">クロージャの弱点と対策</a>』を意識している。この辺りは将来の Rust に期待したい。
 					</p>
 <pre><code class="language-rust">
 #![allow(uncommon_codepoints)] // &lt;-- for `nougat`.
